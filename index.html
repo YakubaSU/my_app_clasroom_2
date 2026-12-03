@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Комп'ютерний Слідопит — Тренажер мишки та тачпада (2 клас)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #e0f2fe 0%, #f0fdf4 50%, #fef9c3 100%);
+      color: #1e293b;
+    }
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+    .level-card {
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .level-card:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px -4px rgba(14, 165, 233, 0.25);
+    }
+    .game-item {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .game-item:hover {
+      transform: translate(-50%, -50%) scale(1.08);
+    }
+    .game-item:active {
+      transform: translate(-50%, -50%) scale(0.94);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translate(-50%, -50%) translateY(0px); }
+      50% { transform: translate(-50%, -50%) translateY(-6px); }
+    }
+    .float-anim {
+      animation: floatSlow 2.4s ease-in-out infinite;
+    }
+    @keyframes popIn {
+      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+      80% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+      25% { transform: translate(-50%, -50%) rotate(-10deg); }
+      75% { transform: translate(-50%, -50%) rotate(10deg); }
+    }
+    .shake-anim {
+      animation: shake 0.3s ease;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-full overflow-hidden p-2 sm:p-3" oncontextmenu="return false;">
+
+  <!-- HEADER -->
+  <header class="bg-white/95 backdrop-blur rounded-2xl shadow-sm border border-sky-100 px-3 sm:px-5 py-2 flex items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-white text-xl shadow shrink-0">
+        🖱️
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-base sm:text-lg font-black text-slate-800 leading-tight truncate">Комп'ютерний Слідопит</h1>
+          <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+            🏫 Співавторство: Криворізька гімназія №109 «Темп»
+          </span>
+        </div>
+        <p class="text-[11px] sm:text-xs font-semibold text-sky-600 truncate">Тренажер мишки та тачпада • 2 клас</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button id="btn-teacher" onclick="toggleTeacherMode()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition cursor-pointer">
+        👩‍🏫 <span class="hidden sm:inline">Режим вчителя</span>
+      </button>
+      <button onclick="resetProgress()" title="Скинути прогрес" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition cursor-pointer">
+        🔄 <span class="hidden md:inline">Скинути</span>
+      </button>
+      <div class="flex items-center gap-1 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-xl">
+        <span class="text-sm">⭐</span>
+        <span id="total-stars" class="text-xs sm:text-sm font-black text-amber-700">0 / 60</span>
+      </div>
+      <button id="btn-sound" onclick="toggleSound()" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center text-sm shadow-sm cursor-pointer">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 min-h-0 flex flex-col mt-2">
+
+    <!-- MENU SCREEN -->
+    <section id="screen-menu" class="flex-1 min-h-0 bg-white/95 backdrop-blur rounded-2xl shadow-sm border border-slate-100 p-3 sm:p-4 flex flex-col justify-between overflow-hidden">
+      <!-- Top banner + Category filters -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2 shrink-0">
+        <div>
+          <h2 class="text-base sm:text-xl font-black text-slate-800">Привіт, юний досліднику! 👋</h2>
+          <p class="text-xs text-slate-500 font-semibold">Обери рівень та виконуй завдання, щоб стати майстром мишки й тачпада!</p>
+        </div>
+
+        <div class="flex flex-wrap gap-1 text-[11px] font-extrabold">
+          <span id="pill-click" class="px-2 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200">1-4: 👆 Клік</span>
+          <span id="pill-dblclick" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">5-8: ✌️ Подвійний клік</span>
+          <span id="pill-rclick" class="px-2 py-1 rounded-lg bg-purple-50 text-purple-700 border border-purple-200">9-12: 🪄 Права кнопка</span>
+          <span id="pill-drag" class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">13-16: ✊ Перетягування</span>
+          <span id="pill-scroll" class="px-2 py-1 rounded-lg bg-cyan-50 text-cyan-700 border border-cyan-200">17-18: 🎡 Прокрутка і шлях</span>
+          <span id="pill-mix" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200">19-20: 🏆 Супер-мікс</span>
+        </div>
+      </div>
+
+      <!-- 20 LEVELS GRID -->
+      <div id="levels-grid" class="level-grid flex-1 min-h-0 my-2"></div>
+
+      <!-- FOOTER CREDITS -->
+      <div class="flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 font-bold pt-1 border-t border-slate-100 shrink-0 gap-1">
+        <span>💡 Підказка: на тачпаді правий клік — це натискання двома пальцями одночасно!</span>
+        <span class="text-indigo-700">Створено за співавторством Криворізької гімназії №109 «Темп»</span>
+      </div>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="screen-game" class="hidden flex-1 min-h-0 bg-white/95 backdrop-blur rounded-2xl shadow-sm border border-slate-100 p-2.5 sm:p-3 flex flex-col overflow-hidden">
+      <!-- Game Top Bar -->
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 shrink-0">
+        <div class="flex items-center gap-2">
+          <button onclick="backToMenu()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs sm:text-sm transition cursor-pointer">
+            ← До рівнів
+          </button>
+          <button onclick="showIntroModal()" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-extrabold text-xs transition cursor-pointer">
+            ❓ Підказка
+          </button>
+        </div>
+
+        <div class="text-center min-w-0">
+          <div class="flex items-center justify-center gap-1.5">
+            <span id="game-level-badge" class="px-2 py-0.5 rounded-md bg-sky-600 text-white text-xs font-black">Рівень 1</span>
+            <h3 id="game-level-title" class="text-sm sm:text-base font-black text-slate-800 truncate">Веселі кульки</h3>
+          </div>
+          <p id="game-task-hint" class="text-xs font-bold text-slate-500 truncate">Натисни лівою кнопкою на кожну кульку!</p>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div id="game-timer-box" class="hidden px-2.5 py-1 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-black text-xs sm:text-sm">
+            ⏱️ <span id="game-timer">30</span>с
+          </div>
+          <div class="px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-black text-xs sm:text-sm">
+            Ціль: <span id="game-progress">0 / 5</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feedback Toast Banner -->
+      <div id="feedback-banner" class="hidden my-1.5 px-3 py-1 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold text-center shrink-0">
+        Підказка!
+      </div>
+
+      <!-- Interactive Play Arena -->
+      <div id="play-arena" class="relative flex-1 min-h-0 w-full rounded-xl bg-gradient-to-b from-sky-50/70 to-emerald-50/70 border-2 border-dashed border-sky-200 overflow-hidden mt-1.5">
+      </div>
+    </section>
+
+  </main>
+
+  <!-- INTRO MODAL (Mouse & Touchpad Visual Guide) -->
+  <div id="modal-intro" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[92dvh] overflow-y-auto p-5 shadow-2xl border-2 border-sky-200 text-center">
+      <div id="intro-badge" class="inline-block px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-black mb-1">Рівень 1</div>
+      <h3 id="intro-title" class="text-xl sm:text-2xl font-black text-slate-800 mb-1">Веселі кульки</h3>
+      <p id="intro-desc" class="text-sm font-bold text-slate-600 mb-4">Натисни лівою кнопкою мишки або торкнися тачпада одним пальцем, щоб лопнути кульки!</p>
+
+      <!-- Visual Diagram: Mouse + Touchpad -->
+      <div id="intro-diagram" class="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200 mb-4">
+      </div>
+
+      <button onclick="startLevelPlay()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 text-white font-black text-base shadow-lg transition cursor-pointer">
+        🚀 Почати гру!
+      </button>
+    </div>
+  </div>
+
+  <!-- WIN MODAL -->
+  <div id="modal-win" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-md w-full max-h-[92dvh] overflow-y-auto p-5 shadow-2xl border-2 border-amber-200 text-center">
+      <div class="text-4xl mb-1">🎉🏆🎉</div>
+      <h3 class="text-2xl font-black text-slate-800">Чудова робота!</h3>
+      <p id="win-subtitle" class="text-sm font-bold text-slate-500 mb-3">Ти успішно пройшов рівень!</p>
+
+      <div id="win-stars" class="flex justify-center gap-2 text-4xl my-3">
+        <span>⭐</span><span>⭐</span><span>⭐</span>
+      </div>
+
+      <div class="flex gap-2 mt-4">
+        <button onclick="backToMenu()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm cursor-pointer">
+          Меню рівнів
+        </button>
+        <button onclick="replayLevel()" class="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 font-extrabold text-sm cursor-pointer">
+          🔄 Ще раз
+        </button>
+        <button id="btn-next-level" onclick="nextLevel()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-sm shadow cursor-pointer">
+          Далі →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- SOUND SYNTHESIZER (Web Audio API) ---
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq, type = 'sine', duration = 0.14, delay = 0) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(0.14, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    const sfx = {
+      pop: () => { playTone(520, 'sine', 0.1); playTone(780, 'sine', 0.12, 0.05); },
+      good: () => { playTone(587, 'triangle', 0.12); playTone(880, 'triangle', 0.18, 0.08); },
+      bad: () => { playTone(200, 'sawtooth', 0.2); playTone(150, 'sawtooth', 0.22, 0.1); },
+      hint: () => { playTone(440, 'sine', 0.15); },
+      win: () => {
+        [523, 659, 784, 1046].forEach((f, i) => playTone(f, 'triangle', 0.22, i * 0.1));
+      }
+    };
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+    }
+
+    // --- 20 LEVELS DATA ---
+    const LEVELS = [
+      // 1-4: LEFT CLICK
+      { id: 1, type: 'click', title: 'Веселі кульки', icon: '🎈', target: 6, moving: false, decoys: false,
+        desc: 'Натисни лівою кнопкою мишки (або 1 пальцем на тачпаді) на кожну повітряну кульку!',
+        hint: 'Лівий клік по кульці, щоб вона лопнула!', items: ['🎈', '🎈', '🎈', '🎈', '🎈', '🎈'] },
+      { id: 2, type: 'click', title: 'Збери стиглі яблучка', icon: '🍎', target: 6, moving: false, decoys: true,
+        desc: 'Збери всі червоні яблучка лівим кліком! Обережно: не чіпай отруйні мухомори 🍄!',
+        hint: 'Клікай лише по яблучках 🍎, оминай мухомори 🍄!', items: ['🍎'], badItems: ['🍄'] },
+      { id: 3, type: 'click', title: 'Спіймай метеликів', icon: '🦋', target: 6, moving: true, speed: 1.1, decoys: false,
+        desc: 'Метелики пурхають по галявині! Наведи курсор і натисни ліву кнопку, щоб сфотографувати їх.',
+        hint: 'Спіймай рухомих метеликів лівим кліком!', items: ['🦋'] },
+      { id: 4, type: 'click', title: 'Космічні зірочки', icon: '⭐', target: 8, moving: true, speed: 1.7, decoys: true,
+        desc: 'Швидкі зірочки літають у космосі! Збери 8 золотих зірочок і не зачепи метеорити ☄️.',
+        hint: 'Лови зірочки ⭐, уникай метеоритів ☄️!', items: ['⭐'], badItems: ['☄️'] },
+
+      // 5-8: DOUBLE CLICK
+      { id: 5, type: 'dblclick', title: 'Яйця динозавриків', icon: '🥚', target: 5, moving: false,
+        desc: 'Зроби ПОДВІЙНИЙ швидкий клік лівою кнопкою по яйцю, щоб вилупився динозаврик!',
+        hint: 'Швидко натисни двічі (клік-клік) по кожному яйцю!', item: '🥚', hatched: '🦕' },
+      { id: 6, type: 'dblclick', title: 'Скриньки зі скарбами', icon: '🧰', target: 5, moving: false,
+        desc: 'Скриньки замкнені! Відкрий їх швидким подвійним кліком, щоб знайти коштовності.',
+        hint: 'Подвійний клік (клік-клік) відкриває скриньку!', item: '🧰', hatched: '💎' },
+      { id: 7, type: 'dblclick', title: 'Розбуди соньків', icon: '😴', target: 6, moving: false,
+        desc: 'Совенята заснули! Зроби подвійний клік по кожному сонному совеняті, щоб воно прокинулось.',
+        hint: 'Клік-клік по сонному совеняті 😴!', item: '😴', hatched: '🦉' },
+      { id: 8, type: 'dblclick', title: 'Чарівні бульбашки', icon: '🔮', target: 6, moving: true, speed: 1.1,
+        desc: 'Магічні кулі повільно пливуть! Зроби подвійний клік по кулі, щоб визволити єдинорога.',
+        hint: 'Влуч подвійним кліком у рухому кулю 🔮!', item: '🔮', hatched: '🦄' },
+
+      // 9-12: RIGHT CLICK
+      { id: 9, type: 'rclick', title: 'Чарівна паличка феї', icon: '🎃', target: 5, moving: false,
+        desc: 'Натисни ПРАВОЮ кнопкою мишки (або двома пальцями на тачпаді), щоб перетворити гарбузи на карети!',
+        hint: 'Правий клік (2 пальці на тачпаді) по гарбузу 🎃!', item: '🎃', doneItem: '👑' },
+      { id: 10, type: 'rclick', title: 'Полий квіточки', icon: '🌱', target: 6, moving: false,
+        desc: 'Росточки чекають на водичку! Натисни правою кнопкою на кожен росток, щоб виросла квітка.',
+        hint: 'Правий клік поливає росточок 🌱!', item: '🌱', doneItem: '🌻' },
+      { id: 11, type: 'rclick', title: 'Запали ліхтарики', icon: '🏮', target: 6, moving: false,
+        desc: 'Настав вечір! Запали всі ліхтарики правою кнопкою мишки (або двома пальцями на тачпаді).',
+        hint: 'Правий клік по темному ліхтарику 🏮!', item: '🌑', doneItem: '🏮' },
+      { id: 12, type: 'rclick', title: 'Розжени хмаринки', icon: '☁️', target: 6, moving: true, speed: 1.1,
+        desc: 'Хмаринки закрили сонечко! Натисни правою кнопкою на рухому хмаринку, щоб з’явилося сонце.',
+        hint: 'Правий клік по хмаринці ☁️!', item: '☁️', doneItem: '☀️' },
+
+      // 13-16: DRAG & DROP
+      { id: 13, type: 'drag', title: 'Нагодуй звірят', icon: '🐰', target: 4,
+        desc: 'Затисни ліву кнопку мишки (або натисни і веди по тачпаду) та перетягни смаколик до потрібної тваринки!',
+        hint: 'Перетягни кожну їжу до її улюбленця!',
+        pairs: [
+          { drag: '🥕', drop: '🐰', label: 'Зайчику' },
+          { drag: '🍌', drop: '🐵', label: 'Мавпочці' },
+          { drag: '🐟', drop: '🐱', label: 'Котику' },
+          { drag: '🦴', drop: '🐶', label: 'Песику' }
+        ] },
+      { id: 14, type: 'drag', title: 'Еко-сортування', icon: '♻️', target: 6,
+        desc: 'Допоможи природі! Перетягни папір, пластик і яблука у правильні контейнери.',
+        hint: 'Перетягуй предмети у відповідні кошики!',
+        bins: [
+          { id: 'paper', icon: '📄', label: 'Папір' },
+          { id: 'plastic', icon: '🧴', label: 'Пластик' },
+          { id: 'bio', icon: '🍏', label: 'Органіка' }
+        ],
+        objects: [
+          { icon: '📰', bin: 'paper' }, { icon: '📦', bin: 'paper' },
+          { icon: '🥤', bin: 'plastic' }, { icon: '🛍️', bin: 'plastic' },
+          { icon: '🍌', bin: 'bio' }, { icon: '🍉', bin: 'bio' }
+        ] },
+      { id: 15, type: 'drag', title: 'Збери рюкзак до школи', icon: '🎒', target: 5,
+        desc: 'Склади у шкільний рюкзак лише потрібні для навчання речі! Іграшки залиш вдома.',
+        hint: 'Перетягни у рюкзак 🎒 тільки шкільні речі!',
+        dropZone: { icon: '🎒', label: 'Шкільний рюкзак' },
+        good: ['📚', '✏️', '📏', '🖍️', '📓'],
+        bad: ['🎮', '⚽', '🧸'] },
+      { id: 16, type: 'drag', title: 'Геометричний конструктор', icon: '🧩', target: 5,
+        desc: 'Перетягни кольорові фігури на їхні тіні-контури!',
+        hint: 'Поєднай кожну фігуру з її місцем!',
+        pairs: [
+          { drag: '🔴', drop: '⭕', label: 'Коло' },
+          { drag: '🟦', drop: '🔲', label: 'Квадрат' },
+          { drag: '🔺', drop: '📐', label: 'Трикутник' },
+          { drag: '⭐', drop: '✨', label: 'Зірка' },
+          { drag: '💛', drop: '🤍', label: 'Серце' }
+        ] },
+
+      // 17-18: SCROLL & PATH PRECISION
+      { id: 17, type: 'scroll', title: 'Підводний човен', icon: '🚤', target: 5,
+        desc: 'Крути КОЛІЩАТКО мишки (або проведи двома пальцями вгору/вниз по тачпаду), щоб підводний човен зібрав усі перлини!',
+        hint: 'Крути коліщатко мишки (або 2 пальці по тачпаду) вгору-вниз!' },
+      { id: 18, type: 'path', title: 'Допоможи бджілці', icon: '🐝', target: 1,
+        desc: 'Натисни на бджілку 🐝 і, не відпускаючи кнопку, проведи її по доріжці до квіточки 🌸, не виходячи за краї!',
+        hint: 'Затисни бджілку 🐝 і веди по доріжці до квітки 🌸!' },
+
+      // 19-20: SUPER MIX
+      { id: 19, type: 'mix', title: 'Лабораторія чарівника', icon: '🧙‍♂️', target: 6,
+        desc: 'Використай усі вміння! 1) Лопни 2 бульбашки лівим кліком; 2) Відкрий 2 книги подвійним кліком; 3) Запали 2 свічки правим кліком.',
+        hint: 'Бульбашки — лівий клік, книги — подвійний, свічки — правий!' },
+      { id: 20, type: 'mix20', title: 'Чемпіон мишки і тачпада', icon: '🏆', target: 6,
+        desc: 'Фінальне випробування! Виконай 6 різних завдань по черзі та здобудь звання Чемпіона 2 класу!',
+        hint: 'Уважно читай підказку для кожного завдання!' }
+    ];
+
+    // --- STATE ---
+    let starsData = JSON.parse(localStorage.getItem('sledopyt_stars_v2') || '{}');
+    let teacherMode = false;
+    let currentLevel = null;
+    let progressCount = 0;
+    let mistakesCount = 0;
+    let animFrameId = null;
+    let timerInterval = null;
+    let activeEntities = [];
+
+    function saveStars() {
+      localStorage.setItem('sledopyt_stars_v2', JSON.stringify(starsData));
+    }
+
+    function getTotalStars() {
+      return Object.values(starsData).reduce((a, b) => a + b, 0);
+    }
+
+    function isLevelUnlocked(id) {
+      if (teacherMode || id === 1) return true;
+      return (starsData[id - 1] || 0) > 0;
+    }
+
+    function toggleTeacherMode() {
+      teacherMode = !teacherMode;
+      const btn = document.getElementById('btn-teacher');
+      if (teacherMode) {
+        btn.classList.remove('bg-purple-50', 'text-purple-700');
+        btn.classList.add('bg-purple-600', 'text-white');
+      } else {
+        btn.classList.add('bg-purple-50', 'text-purple-700');
+        btn.classList.remove('bg-purple-600', 'text-white');
+      }
+      renderMenu();
+    }
+
+    function resetProgress() {
+      if (confirm('Скинути всі зірочки та почати з 1 рівня?')) {
+        starsData = {};
+        saveStars();
+        renderMenu();
+      }
+    }
+
+    // --- RENDER MENU ---
+    function renderMenu() {
+      document.getElementById('total-stars').textContent = `${getTotalStars()} / 60`;
+      const grid = document.getElementById('levels-grid');
+      grid.innerHTML = '';
+
+      const catColors = {
+        click: 'border-sky-200 bg-sky-50/40',
+        dblclick: 'border-amber-200 bg-amber-50/40',
+        rclick: 'border-purple-200 bg-purple-50/40',
+        drag: 'border-emerald-200 bg-emerald-50/40',
+        scroll: 'border-cyan-200 bg-cyan-50/40',
+        path: 'border-cyan-200 bg-cyan-50/40',
+        mix: 'border-rose-200 bg-rose-50/40',
+        mix20: 'border-rose-200 bg-rose-50/40'
+      };
+
+      LEVELS.forEach(lvl => {
+        const unlocked = isLevelUnlocked(lvl.id);
+        const stars = starsData[lvl.id] || 0;
+        const card = document.createElement('button');
+        card.disabled = !unlocked;
+        card.className = `level-card relative rounded-xl border-2 p-1.5 sm:p-2 flex flex-col items-center justify-between text-center overflow-hidden ${
+          unlocked
+            ? `${catColors[lvl.type]} hover:bg-white cursor-pointer`
+            : 'border-slate-200 bg-slate-100/80 opacity-65 cursor-not-allowed'
+        }`;
+
+        const numStr = String(lvl.id).padStart(2, '0');
+        const starsHtml = [1, 2, 3].map(i =>
+          `<span class="${i <= stars ? 'text-amber-400' : 'text-slate-300'} text-xs sm:text-sm">★</span>`
+        ).join('');
+
+        card.innerHTML = `
+          <div class="w-full flex items-center justify-between text-[10px] sm:text-xs font-black text-slate-400">
+            <span>#${numStr}</span>
+            <span>${unlocked ? (stars > 0 ? '✅' : '🔓') : '🔒'}</span>
+          </div>
+          <div class="text-xl sm:text-2xl my-0.5">${unlocked ? lvl.icon : '🔒'}</div>
+          <div class="text-[11px] sm:text-xs font-extrabold text-slate-800 leading-tight line-clamp-1 w-full">${lvl.title}</div>
+          <div class="leading-none mt-0.5">${starsHtml}</div>
+        `;
+
+        if (unlocked) {
+          card.onclick = () => selectLevel(lvl.id);
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    // --- LEVEL SELECTION & VISUAL GUIDE ---
+    function selectLevel(id) {
+      currentLevel = LEVELS.find(l => l.id === id);
+      if (!currentLevel) return;
+
+      document.getElementById('screen-menu').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('hidden');
+
+      document.getElementById('game-level-badge').textContent = `Рівень ${currentLevel.id}`;
+      document.getElementById('game-level-title').textContent = currentLevel.title;
+      document.getElementById('game-task-hint').textContent = currentLevel.hint;
+
+      showIntroModal();
+    }
+
+    function getVisualGuideHTML(type) {
+      if (type === 'click') {
+        return `
+          <div class="bg-white p-2.5 rounded-xl border border-sky-100 flex flex-col items-center">
+            <svg class="w-12 h-14 mb-1" viewBox="0 0 60 80">
+              <rect x="12" y="6" width="36" height="68" rx="18" fill="#f1f5f9" stroke="#64748b" stroke-width="3"/>
+              <path d="M12 24 C12 12, 20 6, 30 6 L30 34 L12 34 Z" fill="#0ea5e9"/>
+              <line x1="30" y1="6" x2="30" y2="34" stroke="#64748b" stroke-width="2.5"/>
+              <line x1="12" y1="34" x2="48" y2="34" stroke="#64748b" stroke-width="2.5"/>
+            </svg>
+            <div class="text-xs font-black text-sky-700">Мишка: 1 лівий клік</div>
+          </div>
+          <div class="bg-white p-2.5 rounded-xl border border-sky-100 flex flex-col items-center">
+            <div class="w-16 h-14 mb-1 rounded-xl bg-slate-100 border-2 border-slate-400 flex items-center justify-center relative">
+              <span class="text-2xl">☝️</span>
+              <span class="absolute top-1 right-1.5 text-[10px] font-black text-sky-600">1×</span>
+            </div>
+            <div class="text-xs font-black text-sky-700">Тачпад: 1 дотик пальцем</div>
+          </div>
+        `;
+      }
+      if (type === 'dblclick') {
+        return `
+          <div class="bg-white p-2.5 rounded-xl border border-amber-100 flex flex-col items-center">
+            <svg class="w-12 h-14 mb-1" viewBox="0 0 60 80">
+              <rect x="12" y="6" width="36" height="68" rx="18" fill="#f1f5f9" stroke="#64748b" stroke-width="3"/>
+              <path d="M12 24 C12 12, 20 6, 30 6 L30 34 L12 34 Z" fill="#f59e0b"/>
+              <line x1="30" y1="6" x2="30" y2="34" stroke="#64748b" stroke-width="2.5"/>
+              <line x1="12" y1="34" x2="48" y2="34" stroke="#64748b" stroke-width="2.5"/>
+            </svg>
+            <div class="text-xs font-black text-amber-700">Мишка: 2 швидкі кліки</div>
+          </div>
+          <div class="bg-white p-2.5 rounded-xl border border-amber-100 flex flex-col items-center">
+            <div class="w-16 h-14 mb-1 rounded-xl bg-slate-100 border-2 border-slate-400 flex items-center justify-center relative">
+              <span class="text-2xl">☝️</span>
+              <span class="absolute top-1 right-1 text-[10px] font-black text-amber-600">Клік×2</span>
+            </div>
+            <div class="text-xs font-black text-amber-700">Тачпад: 2 швидкі дотики</div>
+          </div>
+        `;
+      }
+      if (type === 'rclick') {
+        return `
+          <div class="bg-white p-2.5 rounded-xl border border-purple-100 flex flex-col items-center">
+            <svg class="w-12 h-14 mb-1" viewBox="0 0 60 80">
+              <rect x="12" y="6" width="36" height="68" rx="18" fill="#f1f5f9" stroke="#64748b" stroke-width="3"/>
+              <path d="M30 6 C40 6, 48 12, 48 24 L48 34 L30 34 Z" fill="#9333ea"/>
+              <line x1="30" y1="6" x2="30" y2="34" stroke="#64748b" stroke-width="2.5"/>
+              <line x1="12" y1="34" x2="48" y2="34" stroke="#64748b" stroke-width="2.5"/>
+            </svg>
+            <div class="text-xs font-black text-purple-700">Мишка: права кнопка</div>
+          </div>
+          <div class="bg-white p-2.5 rounded-xl border border-purple-100 flex flex-col items-center">
+            <div class="w-16 h-14 mb-1 rounded-xl bg-slate-100 border-2 border-slate-400 flex items-center justify-center relative">
+              <span class="text-2xl">✌️</span>
+            </div>
+            <div class="text-xs font-black text-purple-700">Тачпад: 2 пальці разом</div>
+          </div>
+        `;
+      }
+      if (type === 'drag' || type === 'path') {
+        return `
+          <div class="bg-white p-2.5 rounded-xl border border-emerald-100 flex flex-col items-center">
+            <svg class="w-12 h-14 mb-1" viewBox="0 0 60 80">
+              <rect x="12" y="6" width="36" height="68" rx="18" fill="#f1f5f9" stroke="#64748b" stroke-width="3"/>
+              <path d="M12 24 C12 12, 20 6, 30 6 L30 34 L12 34 Z" fill="#10b981"/>
+              <line x1="30" y1="6" x2="30" y2="34" stroke="#64748b" stroke-width="2.5"/>
+              <line x1="12" y1="34" x2="48" y2="34" stroke="#64748b" stroke-width="2.5"/>
+            </svg>
+            <div class="text-xs font-black text-emerald-700">Затисни ліву і веди</div>
+          </div>
+          <div class="bg-white p-2.5 rounded-xl border border-emerald-100 flex flex-col items-center">
+            <div class="w-16 h-14 mb-1 rounded-xl bg-slate-100 border-2 border-slate-400 flex items-center justify-center relative">
+              <span class="text-2xl">👆➡️</span>
+            </div>
+            <div class="text-xs font-black text-emerald-700">Тачпад: натисни і тягни</div>
+          </div>
+        `;
+      }
+      if (type === 'scroll') {
+        return `
+          <div class="bg-white p-2.5 rounded-xl border border-cyan-100 flex flex-col items-center">
+            <svg class="w-12 h-14 mb-1" viewBox="0 0 60 80">
+              <rect x="12" y="6" width="36" height="68" rx="18" fill="#f1f5f9" stroke="#64748b" stroke-width="3"/>
+              <rect x="26" y="13" width="8" height="16" rx="4" fill="#06b6d4"/>
+              <line x1="12" y1="34" x2="48" y2="34" stroke="#64748b" stroke-width="2.5"/>
+            </svg>
+            <div class="text-xs font-black text-cyan-700">Крути коліщатко</div>
+          </div>
+          <div class="bg-white p-2.5 rounded-xl border border-cyan-100 flex flex-col items-center">
+            <div class="w-16 h-14 mb-1 rounded-xl bg-slate-100 border-2 border-slate-400 flex items-center justify-center relative">
+              <span class="text-2xl">✌️↕️</span>
+            </div>
+            <div class="text-xs font-black text-cyan-700">Тачпад: 2 пальці вгору/вниз</div>
+          </div>
+        `;
+      }
+      return `
+        <div class="col-span-2 bg-white p-2.5 rounded-xl border border-rose-100 flex items-center justify-center gap-4">
+          <span class="text-3xl">🖱️</span>
+          <div class="text-left text-xs font-extrabold text-slate-700">
+            <div>👆 Лівий клік • ✌️ Подвійний клік</div>
+            <div>🪄 Правий клік • ✊ Перетягування</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function showIntroModal() {
+      stopGameLoops();
+      document.getElementById('intro-badge').textContent = `Рівень ${currentLevel.id} з 20`;
+      document.getElementById('intro-title').textContent = `${currentLevel.icon} ${currentLevel.title}`;
+      document.getElementById('intro-desc').textContent = currentLevel.desc;
+      document.getElementById('intro-diagram').innerHTML = getVisualGuideHTML(currentLevel.type);
+      document.getElementById('modal-intro').classList.remove('hidden');
+    }
+
+    function showFeedback(msg) {
+      const el = document.getElementById('feedback-banner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function stopGameLoops() {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      if (timerInterval) clearInterval(timerInterval);
+      animFrameId = null;
+      timerInterval = null;
+      activeEntities = [];
+    }
+
+    function backToMenu() {
+      stopGameLoops();
+      document.getElementById('modal-intro').classList.add('hidden');
+      document.getElementById('modal-win').classList.add('hidden');
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById('screen-menu').classList.remove('hidden');
+      renderMenu();
+    }
+
+    function replayLevel() {
+      document.getElementById('modal-win').classList.add('hidden');
+      startLevelPlay();
+    }
+
+    function nextLevel() {
+      document.getElementById('modal-win').classList.add('hidden');
+      if (currentLevel.id < 20) {
+        selectLevel(currentLevel.id + 1);
+      } else {
+        backToMenu();
+      }
+    }
+
+    function updateProgressUI() {
+      document.getElementById('game-progress').textContent = `${progressCount} / ${currentLevel.target}`;
+      if (progressCount >= currentLevel.target) {
+        completeLevel();
+      }
+    }
+
+    function completeLevel() {
+      stopGameLoops();
+      sfx.win();
+      const earned = mistakesCount === 0 ? 3 : (mistakesCount <= 2 ? 2 : 1);
+      starsData[currentLevel.id] = Math.max(starsData[currentLevel.id] || 0, earned);
+      saveStars();
+
+      document.getElementById('win-subtitle').textContent =
+        earned === 3 ? 'Бездоганно! Жодної помилки!' : `Рівень "${currentLevel.title}" пройдено!`;
+      document.getElementById('win-stars').innerHTML = [1, 2, 3]
+        .map(i => `<span class="${i <= earned ? 'text-amber-400 scale-110' : 'text-slate-200'}">⭐</span>`)
+        .join('');
+      document.getElementById('btn-next-level').style.display = currentLevel.id < 20 ? 'block' : 'none';
+      document.getElementById('modal-win').classList.remove('hidden');
+    }
+
+    // --- START LEVEL ENGINE ---
+    function startLevelPlay() {
+      document.getElementById('modal-intro').classList.add('hidden');
+      document.getElementById('feedback-banner').classList.add('hidden');
+      document.getElementById('game-timer-box').classList.add('hidden');
+      stopGameLoops();
+
+      progressCount = 0;
+      mistakesCount = 0;
+      updateProgressUI();
+
+      const arena = document.getElementById('play-arena');
+      arena.innerHTML = '';
+
+      const t = currentLevel.type;
+      if (t === 'click') initClickLevel(arena);
+      else if (t === 'dblclick') initDblClickLevel(arena);
+      else if (t === 'rclick') initRightClickLevel(arena);
+      else if (t === 'drag') initDragLevel(arena);
+      else if (t === 'scroll') initScrollLevel(arena);
+      else if (t === 'path') initPathLevel(arena);
+      else if (t === 'mix') initMixLabLevel(arena);
+      else if (t === 'mix20') initChampionLevel(arena);
+    }
+
+    function getRandomPos(existing, minDist = 14) {
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const x = 12 + Math.random() * 76;
+        const y = 15 + Math.random() * 70;
+        const ok = existing.every(p => Math.hypot(p.x - x, p.y - y) >= minDist);
+        if (ok) return { x, y };
+      }
+      return { x: 15 + Math.random() * 70, y: 18 + Math.random() * 64 };
+    }
+
+    // 1-4: LEFT CLICK
+    function initClickLevel(arena) {
+      const positions = [];
+      for (let i = 0; i < currentLevel.target; i++) {
+        const pos = getRandomPos(positions);
+        positions.push(pos);
+        const el = document.createElement('div');
+        el.className = 'game-item pop-in text-4xl sm:text-5xl select-none';
+        el.style.left = pos.x + '%';
+        el.style.top = pos.y + '%';
+        el.textContent = currentLevel.items[i % currentLevel.items.length];
+
+        el.onclick = () => {
+          if (el.dataset.done) return;
+          el.dataset.done = '1';
+          sfx.pop();
+          el.textContent = '💥';
+          setTimeout(() => el.remove(), 180);
+          progressCount++;
+          updateProgressUI();
+        };
+        arena.appendChild(el);
+        activeEntities.push({ el, x: pos.x, y: pos.y, vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35 });
+      }
+
+      if (currentLevel.decoys) {
+        for (let i = 0; i < 4; i++) {
+          const pos = getRandomPos(positions);
+          positions.push(pos);
+          const bad = document.createElement('div');
+          bad.className = 'game-item pop-in text-4xl sm:text-5xl';
+          bad.style.left = pos.x + '%';
+          bad.style.top = pos.y + '%';
+          bad.textContent = currentLevel.badItems[0];
+          bad.onclick = () => {
+            sfx.bad();
+            mistakesCount++;
+            bad.classList.add('shake-anim');
+            setTimeout(() => bad.classList.remove('shake-anim'), 320);
+            showFeedback('Ой! Це пастка! Натискай лише на потрібні предмети!');
+          };
+          arena.appendChild(bad);
+          activeEntities.push({ el: bad, x: pos.x, y: pos.y, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3 });
+        }
+      }
+
+      if (currentLevel.moving) {
+        startMovementLoop(currentLevel.speed || 1);
+      }
+    }
+
+    function startMovementLoop(speedMult) {
+      function step() {
+        activeEntities.forEach(obj => {
+          if (!obj.el.parentNode) return;
+          obj.x += obj.vx * speedMult;
+          obj.y += obj.vy * speedMult;
+          if (obj.x < 8 || obj.x > 92) obj.vx *= -1;
+          if (obj.y < 12 || obj.y > 88) obj.vy *= -1;
+          obj.el.style.left = obj.x + '%';
+          obj.el.style.top = obj.y + '%';
+        });
+        animFrameId = requestAnimationFrame(step);
+      }
+      animFrameId = requestAnimationFrame(step);
+    }
+
+    // 5-8: DOUBLE CLICK
+    function initDblClickLevel(arena) {
+      const positions = [];
+      for (let i = 0; i < currentLevel.target; i++) {
+        const pos = getRandomPos(positions);
+        positions.push(pos);
+        const el = document.createElement('div');
+        el.className = 'game-item pop-in text-4xl sm:text-5xl';
+        el.style.left = pos.x + '%';
+        el.style.top = pos.y + '%';
+        el.textContent = currentLevel.item;
+
+        let clickTimer = null;
+        el.onclick = () => {
+          if (el.dataset.done) return;
+          clearTimeout(clickTimer);
+          clickTimer = setTimeout(() => {
+            if (!el.dataset.done) {
+              sfx.hint();
+              el.classList.add('shake-anim');
+              setTimeout(() => el.classList.remove('shake-anim'), 300);
+              showFeedback('Це був 1 клік! Натисни ДВІЧІ швидко (клік-клік)!');
+            }
+          }, 320);
+        };
+
+        el.ondblclick = () => {
+          if (el.dataset.done) return;
+          clearTimeout(clickTimer);
+          el.dataset.done = '1';
+          sfx.good();
+          el.textContent = currentLevel.hatched;
+          el.style.pointerEvents = 'none';
+          progressCount++;
+          updateProgressUI();
+        };
+
+        arena.appendChild(el);
+        activeEntities.push({ el, x: pos.x, y: pos.y, vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25 });
+      }
+      if (currentLevel.moving) startMovementLoop(currentLevel.speed || 1);
+    }
+
+    // 9-12: RIGHT CLICK
+    function initRightClickLevel(arena) {
+      const positions = [];
+      for (let i = 0; i < currentLevel.target; i++) {
+        const pos = getRandomPos(positions);
+        positions.push(pos);
+        const el = document.createElement('div');
+        el.className = 'game-item pop-in text-4xl sm:text-5xl';
+        el.style.left = pos.x + '%';
+        el.style.top = pos.y + '%';
+        el.textContent = currentLevel.item;
+
+        el.onclick = () => {
+          if (el.dataset.done) return;
+          sfx.hint();
+          el.classList.add('shake-anim');
+          setTimeout(() => el.classList.remove('shake-anim'), 300);
+          showFeedback('Це ліва кнопка! Натисни ПРАВУ кнопку мишки (або 2 пальці на тачпаді)!');
+        };
+
+        el.oncontextmenu = (e) => {
+          e.preventDefault();
+          if (el.dataset.done) return;
+          el.dataset.done = '1';
+          sfx.good();
+          el.textContent = currentLevel.doneItem;
+          el.style.pointerEvents = 'none';
+          progressCount++;
+          updateProgressUI();
+        };
+
+        arena.appendChild(el);
+        activeEntities.push({ el, x: pos.x, y: pos.y, vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25 });
+      }
+      if (currentLevel.moving) startMovementLoop(currentLevel.speed || 1);
+    }
+
+    // 13-16: DRAG & DROP (Pointer-based for Mouse + Touchpad + Touch)
+    function makeDraggable(el, onDropCheck) {
+      let dragging = false;
+      let startX, startY, origLeft, origTop;
+
+      el.onpointerdown = (e) => {
+        if (e.button !== 0 || el.dataset.done) return;
+        e.preventDefault();
+        dragging = true;
+        el.setPointerCapture(e.pointerId);
+        startX = e.clientX;
+        startY = e.clientY;
+        origLeft = el.style.left;
+        origTop = el.style.top;
+        el.style.zIndex = 40;
+        el.style.transform = 'translate(-50%, -50%) scale(1.18)';
+      };
+
+      el.onpointermove = (e) => {
+        if (!dragging) return;
+        const rect = el.parentElement.getBoundingClientRect();
+        const dx = ((e.clientX - startX) / rect.width) * 100;
+        const dy = ((e.clientY - startY) / rect.height) * 100;
+        const baseL = parseFloat(origLeft);
+        const baseT = parseFloat(origTop);
+        el.style.left = Math.max(6, Math.min(94, baseL + dx)) + '%';
+        el.style.top = Math.max(8, Math.min(92, baseT + dy)) + '%';
+      };
+
+      el.onpointerup = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        el.releasePointerCapture(e.pointerId);
+        el.style.zIndex = 10;
+        el.style.transform = 'translate(-50%, -50%) scale(1)';
+
+        const matched = onDropCheck(el);
+        if (!matched) {
+          el.style.left = origLeft;
+          el.style.top = origTop;
+        }
+      };
+    }
+
+    function isOverlapping(el1, el2) {
+      const r1 = el1.getBoundingClientRect();
+      const r2 = el2.getBoundingClientRect();
+      const cx = r1.left + r1.width / 2;
+      const cy = r1.top + r1.height / 2;
+      return cx >= r2.left - 12 && cx <= r2.right + 12 && cy >= r2.top - 12 && cy <= r2.bottom + 12;
+    }
+
+    function initDragLevel(arena) {
+      if (currentLevel.id === 13 || currentLevel.id === 16) {
+        const pairs = currentLevel.pairs;
+        const dropEls = [];
+        pairs.forEach((p, idx) => {
+          const x = 15 + (idx * (70 / (pairs.length - 1)));
+          const targetBox = document.createElement('div');
+          targetBox.className = 'absolute -translate-x-1/2 -translate-y-1/2 w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white border-2 border-dashed border-emerald-400 flex flex-col items-center justify-center shadow-xs';
+          targetBox.style.left = x + '%';
+          targetBox.style.top = '72%';
+          targetBox.dataset.key = p.drag;
+          targetBox.innerHTML = `<span class="text-3xl sm:text-4xl">${p.drop}</span><span class="text-[10px] font-extrabold text-slate-500 mt-0.5">${p.label}</span>`;
+          arena.appendChild(targetBox);
+          dropEls.push(targetBox);
+        });
+
+        const shuffled = [...pairs].sort(() => Math.random() - 0.5);
+        shuffled.forEach((p, idx) => {
+          const x = 15 + (idx * (70 / (shuffled.length - 1)));
+          const item = document.createElement('div');
+          item.className = 'game-item text-4xl sm:text-5xl bg-white/90 w-16 h-16 rounded-2xl shadow border border-slate-200 cursor-grab';
+          item.style.left = x + '%';
+          item.style.top = '26%';
+          item.textContent = p.drag;
+
+          makeDraggable(item, (el) => {
+            for (const box of dropEls) {
+              if (isOverlapping(el, box)) {
+                if (box.dataset.key === p.drag) {
+                  sfx.good();
+                  item.dataset.done = '1';
+                  item.remove();
+                  box.classList.remove('border-dashed', 'border-emerald-400');
+                  box.classList.add('bg-emerald-100', 'border-emerald-500');
+                  box.innerHTML += `<span class="text-xs font-black text-emerald-700">✅</span>`;
+                  progressCount++;
+                  updateProgressUI();
+                  return true;
+                } else {
+                  sfx.bad();
+                  mistakesCount++;
+                  showFeedback('Не підходить! Спробуй інший будиночок!');
+                  return false;
+                }
+              }
+            }
+            return false;
+          });
+          arena.appendChild(item);
+        });
+      } else if (currentLevel.id === 14) {
+        // Eco bins
+        const binEls = [];
+        currentLevel.bins.forEach((b, idx) => {
+          const x = 22 + idx * 28;
+          const bin = document.createElement('div');
+          bin.className = 'absolute -translate-x-1/2 -translate-y-1/2 w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white border-2 border-emerald-400 flex flex-col items-center justify-center shadow';
+          bin.style.left = x + '%';
+          bin.style.top = '74%';
+          bin.dataset.bin = b.id;
+          bin.innerHTML = `<span class="text-3xl sm:text-4xl">${b.icon}</span><span class="text-xs font-black text-slate-700 mt-1">${b.label}</span>`;
+          arena.appendChild(bin);
+          binEls.push(bin);
+        });
+
+        currentLevel.objects.forEach((obj, idx) => {
+          const x = 14 + idx * 14.4;
+          const item = document.createElement('div');
+          item.className = 'game-item text-3xl sm:text-4xl bg-white w-14 h-14 sm:w-16 sm:h-16 rounded-2xl shadow border border-slate-200 cursor-grab';
+          item.style.left = x + '%';
+          item.style.top = '25%';
+          item.textContent = obj.icon;
+
+          makeDraggable(item, (el) => {
+            for (const bin of binEls) {
+              if (isOverlapping(el, bin)) {
+                if (bin.dataset.bin === obj.bin) {
+                  sfx.good();
+                  item.dataset.done = '1';
+                  item.remove();
+                  progressCount++;
+                  updateProgressUI();
+                  return true;
+                } else {
+                  sfx.bad();
+                  mistakesCount++;
+                  showFeedback('Не той контейнер! Подивись на малюнок на кошику.');
+                  return false;
+                }
+              }
+            }
+            return false;
+          });
+          arena.appendChild(item);
+        });
+      } else if (currentLevel.id === 15) {
+        // Backpack
+        const bag = document.createElement('div');
+        bag.className = 'absolute -translate-x-1/2 -translate-y-1/2 w-32 h-32 sm:w-36 sm:h-36 rounded-3xl bg-indigo-50 border-4 border-dashed border-indigo-400 flex flex-col items-center justify-center shadow-inner';
+        bag.style.left = '50%';
+        bag.style.top = '68%';
+        bag.innerHTML = `<span class="text-5xl">🎒</span><span class="text-xs font-black text-indigo-800 mt-1">Рюкзак</span>`;
+        arena.appendChild(bag);
+
+        const all = [
+          ...currentLevel.good.map(ic => ({ icon: ic, ok: true })),
+          ...currentLevel.bad.map(ic => ({ icon: ic, ok: false }))
+        ].sort(() => Math.random() - 0.5);
+
+        all.forEach((obj, idx) => {
+          const x = 10 + idx * 11.4;
+          const item = document.createElement('div');
+          item.className = 'game-item text-3xl sm:text-4xl bg-white w-14 h-14 rounded-2xl shadow border border-slate-200 cursor-grab';
+          item.style.left = x + '%';
+          item.style.top = '22%';
+          item.textContent = obj.icon;
+
+          makeDraggable(item, (el) => {
+            if (isOverlapping(el, bag)) {
+              if (obj.ok) {
+                sfx.good();
+                item.dataset.done = '1';
+                item.remove();
+                progressCount++;
+                updateProgressUI();
+                return true;
+              } else {
+                sfx.bad();
+                mistakesCount++;
+                showFeedback('Іграшки залишаємо вдома! Бери лише шкільне приладдя!');
+                return false;
+              }
+            }
+            return false;
+          });
+          arena.appendChild(item);
+        });
+      }
+    }
+
+    // 17: SCROLL SUBMARINE
+    function initScrollLevel(arena) {
+      let subY = 50;
+      const sub = document.createElement('div');
+      sub.className = 'absolute -translate-x-1/2 -translate-y-1/2 text-5xl transition-all duration-75';
+      sub.style.left = '22%';
+      sub.style.top = subY + '%';
+      sub.textContent = '🚤';
+      arena.appendChild(sub);
+
+      const pearls = [];
+      [16, 33, 50, 68, 84].forEach((yPos, idx) => {
+        const p = document.createElement('div');
+        p.className = 'absolute -translate-x-1/2 -translate-y-1/2 text-4xl float-anim';
+        p.style.left = (45 + idx * 11) + '%';
+        p.style.top = yPos + '%';
+        p.dataset.y = yPos;
+        p.textContent = '🦪';
+        arena.appendChild(p);
+        pearls.push(p);
+      });
+
+      const controls = document.createElement('div');
+      controls.className = 'absolute right-3 top-1/2 -translate-y-1/2 flex flex-col gap-2';
+      controls.innerHTML = `
+        <button id="scroll-up-btn" class="w-11 h-11 rounded-xl bg-white shadow border border-cyan-300 text-xl font-black cursor-pointer">⬆️</button>
+        <button id="scroll-dn-btn" class="w-11 h-11 rounded-xl bg-white shadow border border-cyan-300 text-xl font-black cursor-pointer">⬇️</button>
+      `;
+      arena.appendChild(controls);
+
+      function moveSub(delta) {
+        subY = Math.max(10, Math.min(90, subY + delta));
+        sub.style.top = subY + '%';
+        pearls.forEach(p => {
+          if (p.dataset.done) return;
+          const py = parseFloat(p.dataset.y);
+          if (Math.abs(subY - py) < 7) {
+            p.dataset.done = '1';
+            sfx.good();
+            p.textContent = '✨';
+            setTimeout(() => p.remove(), 220);
+            progressCount++;
+            updateProgressUI();
+          }
+        });
+      }
+
+      arena.onwheel = (e) => {
+        e.preventDefault();
+        moveSub(e.deltaY > 0 ? 6 : -6);
+      };
+      document.getElementById('scroll-up-btn').onclick = () => moveSub(-8);
+      document.getElementById('scroll-dn-btn').onclick = () => moveSub(8);
+    }
+
+    // 18: PATH PRECISION (SVG track)
+    function initPathLevel(arena) {
+      arena.innerHTML = `
+        <svg id="bee-svg" viewBox="0 0 800 360" preserveAspectRatio="none" class="w-full h-full">
+          <path id="safe-road" d="M 80 180 C 200 40, 320 320, 440 180 C 560 40, 640 280, 720 180"
+                fill="none" stroke="#fde047" stroke-width="64" stroke-linecap="round" />
+          <path d="M 80 180 C 200 40, 320 320, 440 180 C 560 40, 640 280, 720 180"
+                fill="none" stroke="#eab308" stroke-width="4" stroke-dasharray="12 10" stroke-linecap="round" />
+        </svg>
+        <div id="flower-goal" class="absolute -translate-x-1/2 -translate-y-1/2 text-5xl" style="left: 90%; top: 50%;">🌸</div>
+        <div id="bee-player" class="absolute -translate-x-1/2 -translate-y-1/2 text-4xl cursor-grab bg-white rounded-full w-12 h-12 flex items-center justify-center shadow-md border-2 border-amber-400" style="left: 10%; top: 50%;">🐝</div>
+      `;
+
+      const bee = document.getElementById('bee-player');
+      const goal = document.getElementById('flower-goal');
+      const road = document.getElementById('safe-road');
+      let dragging = false;
+
+      function resetBee(msg) {
+        dragging = false;
+        bee.style.left = '10%';
+        bee.style.top = '50%';
+        if (msg) {
+          sfx.bad();
+          mistakesCount++;
+          showFeedback(msg);
+        }
+      }
+
+      bee.onpointerdown = (e) => {
+        e.preventDefault();
+        dragging = true;
+        bee.setPointerCapture(e.pointerId);
+      };
+
+      bee.onpointermove = (e) => {
+        if (!dragging) return;
+        const rect = arena.getBoundingClientRect();
+        const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+        const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+        bee.style.left = xPct + '%';
+        bee.style.top = yPct + '%';
+
+        // Check if inside road stroke
+        const svg = document.getElementById('bee-svg');
+        const pt = svg.createSVGPoint();
+        pt.x = (xPct / 100) * 800;
+        pt.y = (yPct / 100) * 360;
+        if (!road.isPointInStroke(pt)) {
+          resetBee('Бджілка злетіла з доріжки! Почни спочатку 🐝');
+          return;
+        }
+
+        if (isOverlapping(bee, goal)) {
+          dragging = false;
+          progressCount = 1;
+          updateProgressUI();
+        }
+      };
+
+      bee.onpointerup = () => {
+        if (dragging) {
+          resetBee('Не відпускай кнопку мишки, поки не дістанешся квіточки!');
+        }
+      };
+    }
+
+    // 19: MAGIC LAB MIX
+    function initMixLabLevel(arena) {
+      const items = [
+        { icon: '🫧', action: 'click', doneIcon: '✨', label: 'Лівий клік' },
+        { icon: '🫧', action: 'click', doneIcon: '✨', label: 'Лівий клік' },
+        { icon: '📕', action: 'dblclick', doneIcon: '📖', label: 'Подвійний' },
+        { icon: '📕', action: 'dblclick', doneIcon: '📖', label: 'Подвійний' },
+        { icon: '🕯️', action: 'rclick', doneIcon: '🔥', label: 'Правий клік' },
+        { icon: '🕯️', action: 'rclick', doneIcon: '🔥', label: 'Правий клік' }
+      ];
+      const positions = [];
+      items.forEach(it => {
+        const pos = getRandomPos(positions, 16);
+        positions.push(pos);
+        const el = document.createElement('div');
+        el.className = 'game-item pop-in bg-white/90 px-3 py-2 rounded-2xl shadow border border-slate-200';
+        el.style.left = pos.x + '%';
+        el.style.top = pos.y + '%';
+        el.innerHTML = `<span class="text-4xl">${it.icon}</span><span class="text-[10px] font-black text-slate-500">${it.label}</span>`;
+
+        const succeed = () => {
+          if (el.dataset.done) return;
+          el.dataset.done = '1';
+          sfx.good();
+          el.innerHTML = `<span class="text-4xl">${it.doneIcon}</span><span class="text-[10px] font-black text-emerald-600">Готово!</span>`;
+          progressCount++;
+          updateProgressUI();
+        };
+
+        if (it.action === 'click') el.onclick = succeed;
+        if (it.action === 'dblclick') el.ondblclick = succeed;
+        if (it.action === 'rclick') el.oncontextmenu = (e) => { e.preventDefault(); succeed(); };
+
+        arena.appendChild(el);
+      });
+    }
+
+    // 20: CHAMPION STEP-BY-STEP CHALLENGE
+    function initChampionLevel(arena) {
+      const stages = [
+        { type: 'click', icon: '🎈', text: 'Крок 1/6: Лопни кульку ЛІВИМ кліком!' },
+        { type: 'dblclick', icon: '🥚', text: 'Крок 2/6: Відкрий яйце ПОДВІЙНИМ кліком!' },
+        { type: 'rclick', icon: '🎃', text: 'Крок 3/6: Перетвори гарбуз ПРАВИМ кліком!' },
+        { type: 'click', icon: '⭐', text: 'Крок 4/6: Спіймай зірочку ЛІВИМ кліком!' },
+        { type: 'dblclick', icon: '🧰', text: 'Крок 5/6: Відкрий скриню ПОДВІЙНИМ кліком!' },
+        { type: 'rclick', icon: '🏮', text: 'Крок 6/6: Запали ліхтарик ПРАВИМ кліком!' }
+      ];
+
+      function renderStage(idx) {
+        if (idx >= stages.length) return;
+        const st = stages[idx];
+        arena.innerHTML = `
+          <div class="absolute top-4 left-1/2 -translate-x-1/2 bg-white px-4 py-1.5 rounded-full shadow border border-rose-200 text-xs sm:text-sm font-black text-rose-700 whitespace-nowrap">
+            ${st.text}
+          </div>
+        `;
+        const el = document.createElement('div');
+        el.className = 'game-item pop-in text-6xl bg-white w-24 h-24 rounded-3xl shadow-lg border-2 border-amber-300';
+        el.style.left = (25 + Math.random() * 50) + '%';
+        el.style.top = (38 + Math.random() * 35) + '%';
+        el.textContent = st.icon;
+
+        const next = () => {
+          sfx.good();
+          progressCount++;
+          updateProgressUI();
+          if (progressCount < 6) renderStage(idx + 1);
+        };
+
+        if (st.type === 'click') el.onclick = next;
+        if (st.type === 'dblclick') el.ondblclick = next;
+        if (st.type === 'rclick') el.oncontextmenu = (e) => { e.preventDefault(); next(); };
+
+        arena.appendChild(el);
+      }
+
+      renderStage(0);
+    }
+
+    // Init
+    renderMenu();
+  </script>
+</body>
+</html>
